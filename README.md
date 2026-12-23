@@ -90,7 +90,9 @@ from [`scripts/cross_dataset.py`](scripts/cross_dataset.py).
 
 [`scripts/export_onnx.py`](scripts/export_onnx.py) exports WavLM (with the pooling)
 to ONNX and checks it against PyTorch on the same 6 speaker-independent folds
-(8 emotions, 1,440 clips, 2 CPU threads, one 3 s clip at a time):
+(8 emotions, 1,440 clips, 2 CPU threads, one 3 s clip at a time). These clips go through the
+served model's loader (silence trimmed, then 3 s) instead of the fixed 0.5 s offset used in
+[Results](#results), so the PyTorch score is 0.750 here and 0.766 there:
 
 | Embedding backend | Macro-F1 | CPU p50 / p95 | Size |
 |---|---|---|---|
@@ -107,7 +109,8 @@ more than twice as slowly on this CPU. The fp32 export matches PyTorch exactly (
 upcasts them to fp32 when it loads, so only the weights are rounded, never the
 arithmetic. Measured 2026-11-08 on all 1,440 clips: cosine 1.000000 (mean and minimum)
 against the fp32 model, and macro-F1 0.7501 on the same 6 folds (fp32: 0.7487), at half
-the size:
+the size (recorded in the [`model-v1` release notes](https://github.com/CODER7657/voice-emotion-detection/releases/tag/model-v1),
+not in the committed report):
 
 ```bash
 pip install -e ".[serve,export]"
@@ -171,6 +174,7 @@ head. The function depends only on numpy, onnx, onnxruntime and fastapi
 ```bash
 # make a 3 s, 16 kHz mono float32 file from any clip (needs librosa locally, not on the server)
 python -c "import librosa, numpy as np; y,_ = librosa.load('clip.wav', sr=16000, mono=True); \
+y,_ = librosa.effects.trim(y, top_db=30); \
 y = np.pad(y[:48000], (0, max(0, 48000 - len(y)))); y.astype('<f4').tofile('clip.f32')"
 curl -s -X POST --data-binary @clip.f32 -H 'Content-Type: application/octet-stream' 'https://vemo-api.vercel.app/predict'
 ```
@@ -187,8 +191,8 @@ Trained on acted English speech (RAVDESS). Not for decisions about people: it ha
 been validated on spontaneous speech, other languages, or anyone's real emotional state.
 
 Measured locally on this CPU (2026-11-08, in-process, real `model-v1` model,
-[`scripts/check_api_real_model.py`](scripts/check_api_real_model.py), 20 RAVDESS clips
-sent as the browser would, two runs): `inference_ms` p50 110-122 ms, p95 123-137 ms;
+[`scripts/check_api_real_model.py`](scripts/check_api_real_model.py), 20 RAVDESS clips,
+first 3 s of each, without the browser's own silence trim, two runs): `inference_ms` p50 110-122 ms, p95 123-137 ms;
 first request (load, upcast, sha256 and one inference) 2.3-2.5 s. All 20 predictions matched the label,
 but the served head was fitted on all 1,440 RAVDESS clips, so that is an end-to-end
 check, not accuracy; the speaker-independent numbers are in [Results](#results).
@@ -281,10 +285,14 @@ VEMO_CLIPS_DIR=/path/to/wavs pytest tests/test_trim.py
 
 `emotion_gui.py` (live microphone with waveform and spectrogram) and `app.py` (terminal)
 are the original app. They still use the first version's 3-emotion CNN and are not
-evaluated by this pipeline.
+evaluated by this pipeline. That CNN is not in the repository, so train it once first, from a
+RAVDESS download:
 
 ```bash
 pip install -r requirements.txt
+python sort_ravdess.py            # asks for the RAVDESS folder; copies 3 emotions into data/
+python app.py process_features
+python app.py train               # writes models/emotion_cnn_model.h5
 python emotion_gui.py
 ```
 

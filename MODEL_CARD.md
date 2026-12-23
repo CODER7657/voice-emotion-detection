@@ -1,7 +1,9 @@
 # Model card: WavLM (frozen) + logistic regression, 8 emotions
 
-The best configuration evaluated in this repository. It is a recipe that the notebook
-retrains on every run, not a released checkpoint: no model weights are distributed.
+The best configuration evaluated in this repository. The notebook retrains it on every run.
+The served variant is released: the WavLM export as the
+[`model-v1`](https://github.com/CODER7657/voice-emotion-detection/releases/tag/model-v1)
+asset, and the classifier, fitted on all 1,440 clips, as `models/head.json`.
 
 ## Model
 
