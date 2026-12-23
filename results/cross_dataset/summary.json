@@ -1,4 +1,4 @@
-{"source": "scripts/cross_dataset.py on Colab T4, 21 Oct 2026 (full output incl. confusion matrices printed in notebooks/cross_dataset_onnx_colab.ipynb)",
+{"source": "scripts/cross_dataset.py on Colab T4, 21 Oct 2026 (transcribed from the run; the full output with confusion matrices is not in this repository, rerun notebooks/cross_dataset_onnx_colab.ipynb to get it)",
  "clips": {"ravdess": 1056, "cremad": 7442}, "actors": {"ravdess": 24, "cremad": 91},
  "emotions": ["angry", "disgust", "fearful", "happy", "neutral", "sad"], "loader": "load_trimmed (top_db=30, 3 s)",
  "macro_f1": {

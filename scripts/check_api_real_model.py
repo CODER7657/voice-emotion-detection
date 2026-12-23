@@ -2,8 +2,8 @@
 
     python scripts/check_api_real_model.py --ravdess D:/datasets/ravdess [--n 20]
 
-Sends what the browser sends: the first 3 s of each clip as 16 kHz mono float32,
-zero-padded to 48,000 samples, raw in the body; the server trims. Audio is read
+Sends the first 3 s of each clip as 16 kHz mono float32, zero-padded to 48,000 samples,
+raw in the body; the server trims. The browser differs: it trims silence before cutting to 3 s. Audio is read
 and resampled here in the harness only (librosa), never in the API. Reports
 agreement with the filename label (the served head was fitted on all 1,440
 RAVDESS clips, so this is an end-to-end smoke check, not held-out accuracy),
